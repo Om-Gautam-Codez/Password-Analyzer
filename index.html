@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PassGuard — Password Strength Analyzer</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+</head>
+<body>
+    <div id="app" class="light">
+        <!-- ===== AUTH OVERLAY ===== -->
+        <div id="authOverlay" class="auth-overlay active">
+            <div class="auth-container">
+                <div class="auth-box" id="authBox">
+                    <!-- Login Form -->
+                    <div id="loginForm" class="auth-form active">
+                        <h2>Welcome Back</h2>
+                        <p class="auth-sub">Log in to your PassGuard account</p>
+                        <div class="input-group">
+                            <label>Name</label>
+                            <input type="text" id="loginName" placeholder="Your name" />
+                        </div>
+                        <div class="input-group">
+                            <label>Password</label>
+                            <input type="password" id="loginPassword" placeholder="••••••••" />
+                        </div>
+                        <button class="btn primary full" id="loginBtn">Log In</button>
+                        <p class="auth-switch">Don't have an account? <a href="#" id="showSignup">Sign up</a></p>
+                        <div id="authError" class="auth-error"></div>
+                    </div>
+
+                    <!-- Signup Form -->
+                    <div id="signupForm" class="auth-form">
+                        <h2>Create Account</h2>
+                        <p class="auth-sub">Secure your passwords with PassGuard</p>
+                        <div class="input-group">
+                            <label>Full Name</label>
+                            <input type="text" id="signupName" placeholder="John Doe" />
+                        </div>
+                        <div class="input-group">
+                            <label>Gmail / Email</label>
+                            <input type="email" id="signupEmail" placeholder="you@gmail.com" />
+                        </div>
+                        <div class="input-group">
+                            <label>Phone Number</label>
+                            <div class="phone-input">
+                                <span class="country-code">+91</span>
+                                <input type="tel" id="signupPhone" placeholder="9876543210" maxlength="10" />
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Password</label>
+                            <input type="password" id="signupPassword" placeholder="Min 8 characters" />
+                        </div>
+                        <button class="btn primary full" id="signupBtn">Sign Up</button>
+                        <p class="auth-switch">Already have an account? <a href="#" id="showLogin">Log in</a></p>
+                        <div id="signupError" class="auth-error"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MAIN APP (hidden until auth) ===== -->
+        <div id="appContent" style="display: none;">
+            <!-- HEADER -->
+            <header class="app-header">
+                <div class="header-left">
+                    <div class="logo">
+                        <span class="logo-icon">🛡️</span>
+                        <span class="logo-text">PassGuard</span>
+                    </div>
+                    <span class="tagline">smart password security</span>
+                </div>
+                <div class="header-right">
+                    <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">
+                        <span class="theme-icon">🌙</span>
+                    </button>
+                    <div class="profile-menu">
+                        <button class="icon-btn" id="profileBtn" aria-label="Profile">
+                            <span id="avatarIcon">👤</span>
+                        </button>
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <div class="profile-info">
+                                <span id="profileName">User</span>
+                                <span id="profileEmail">user@example.com</span>
+                            </div>
+                            <hr />
+                            <button id="logoutBtn">🚪 Logout</button>
+                            <button id="signoutBtn" class="danger">🗑️ Signout (delete account)</button>
+                        </div>
+                    </div>
+                    <button class="icon-btn" id="helpBtn" aria-label="Help">❓</button>
+                </div>
+            </header>
+
+            <!-- MAIN LAYOUT -->
+            <main class="app-main">
+                <!-- LEFT COLUMN -->
+                <section class="left-column">
+                    <!-- Input Card -->
+                    <div class="card input-card">
+                        <h2 class="card-title">Enter Password</h2>
+                        <div class="input-wrapper">
+                            <input type="password" id="passwordInput" placeholder="Type or paste a password…" autocomplete="off" spellcheck="false" />
+                            <div class="input-actions">
+                                <button class="icon-btn small" id="toggleVisibility" aria-label="Toggle visibility" title="Show / hide">
+                                    <span id="visibilityIcon">👁️</span>
+                                </button>
+                                <button class="icon-btn small" id="clearInput" aria-label="Clear input" title="Clear">
+                                    <span>✕</span>
+                                </button>
+                                <button class="icon-btn small" id="copyInput" aria-label="Copy password" title="Copy">
+                                    <span>📋</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="input-stats">
+                            <span id="charCount">0 characters</span>
+                            <span id="uniqueCount">0 unique</span>
+                        </div>
+                    </div>
+
+                    <!-- Strength Overview (enhanced with ring) -->
+                    <div class="card strength-card">
+                        <div class="strength-row">
+                            <div class="strength-ring-container">
+                                <svg class="strength-ring" viewBox="0 0 120 120">
+                                    <circle class="ring-bg" cx="60" cy="60" r="54" />
+                                    <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="54" />
+                                    <text x="60" y="60" class="ring-label" id="ringLabel">—</text>
+                                    <text x="60" y="76" class="ring-score" id="ringScore">—</text>
+                                </svg>
+                            </div>
+                            <div class="strength-meta">
+                                <div class="strength-header">
+                                    <div class="strength-label-group">
+                                        <span class="strength-label" id="strengthLabel">—</span>
+                                        <span class="strength-score" id="strengthScore">—</span>
+                                    </div>
+                                    <span class="crack-time" id="crackTime">—</span>
+                                </div>
+                                <div class="meter-track">
+                                    <div class="meter-fill" id="meterFill" style="width:0%;"></div>
+                                </div>
+                                <div class="meter-labels">
+                                    <span>Very Weak</span>
+                                    <span>Weak</span>
+                                    <span>Moderate</span>
+                                    <span>Strong</span>
+                                    <span>Very Strong</span>
+                                </div>
+                                <div class="strength-summary" id="strengthSummary">
+                                    Enter a password to begin analysis.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Stats -->
+                    <div class="card stats-card">
+                        <h2 class="card-title">📊 Live Stats</h2>
+                        <div class="stats-grid" id="statsGrid">
+                            <div class="stat-item"><span>Length</span><span id="statLength">0</span></div>
+                            <div class="stat-item"><span>Uppercase</span><span id="statUpper">0</span></div>
+                            <div class="stat-item"><span>Lowercase</span><span id="statLower">0</span></div>
+                            <div class="stat-item"><span>Digits</span><span id="statDigits">0</span></div>
+                            <div class="stat-item"><span>Symbols</span><span id="statSymbols">0</span></div>
+                            <div class="stat-item"><span>Spaces</span><span id="statSpaces">0</span></div>
+                            <div class="stat-item"><span>Unique</span><span id="statUnique">0</span></div>
+                            <div class="stat-item"><span>Entropy</span><span id="statEntropy">—</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Password Type & additional info -->
+                    <div class="card type-card">
+                        <div class="type-row"><span class="type-label">Password Type</span><span class="type-value" id="passwordType">—</span></div>
+                        <div class="type-row"><span class="type-label">Guessability</span><span class="type-value" id="guessability">—</span></div>
+                        <div class="type-row"><span class="type-label">Pattern Risk</span><span class="type-value" id="patternRisk">—</span></div>
+                        <div class="type-row"><span class="type-label">Entropy Estimate</span><span class="type-value" id="entropyValue">—</span></div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="card actions-card">
+                        <button class="btn primary" id="generateBtn">🎲 Generate</button>
+                        <button class="btn secondary" id="generatePassphraseBtn">🔑 Passphrase</button>
+                        <button class="btn secondary" id="compareBtn">⚖️ Compare</button>
+                    </div>
+
+                    <!-- History -->
+                    <div class="card history-card" id="historyCard">
+                        <div class="history-header">
+                            <h2 class="card-title">📜 Recent Checks</h2>
+                            <button class="icon-btn small" id="clearHistoryBtn" aria-label="Clear history" title="Clear history">✕</button>
+                        </div>
+                        <div class="history-list" id="historyList">
+                            <div class="history-placeholder">
+                                <p>No passwords analyzed yet</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- RIGHT COLUMN -->
+                <section class="right-column">
+                    <!-- Detailed Analysis -->
+                    <div class="card analysis-card" id="analysisCard">
+                        <h2 class="card-title">🔍 Detailed Analysis</h2>
+                        <div class="analysis-grid" id="analysisGrid">
+                            <div class="analysis-placeholder">
+                                <span>🔍</span>
+                                <p>Analysis will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Suggestions -->
+                    <div class="card suggestions-card" id="suggestionsCard">
+                        <h2 class="card-title">💡 Improvement Suggestions</h2>
+                        <div class="suggestions-list" id="suggestionsList">
+                            <div class="suggestions-placeholder">
+                                <p>Suggestions will appear once you enter a password</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Explanation -->
+                    <div class="card explanation-card" id="explanationCard">
+                        <h2 class="card-title">📘 Why This Score?</h2>
+                        <div class="explanation-content" id="explanationContent">
+                            <div class="explanation-placeholder">
+                                <p>Enter a password to see a detailed explanation</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== NEW: Attack Report ===== -->
+                    <div class="card attack-card" id="attackCard">
+                        <h2 class="card-title">🛡️ Attack Report</h2>
+                        <div class="attack-content" id="attackContent">
+                            <div class="attack-placeholder">
+                                <p>Enter a password to see attack resistance details.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Tips -->
+                    <div class="card tips-card">
+                        <h2 class="card-title">🔒 Security Tip</h2>
+                        <div class="tip-content" id="tipContent">Use long passphrases with random words for better security.</div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- ===== GENERATOR PANEL ===== -->
+            <div class="generator-overlay" id="generatorOverlay">
+                <div class="generator-panel">
+                    <div class="generator-header">
+                        <h2>🔐 Password Generator</h2>
+                        <button class="icon-btn" id="closeGenerator" aria-label="Close generator">✕</button>
+                    </div>
+                    <div class="generator-body">
+                        <div class="gen-result">
+                            <input type="text" id="generatedPassword" readonly />
+                            <button class="icon-btn small" id="copyGenerated" aria-label="Copy generated password">📋</button>
+                            <button class="icon-btn small" id="regenerateBtn" aria-label="Regenerate">🔄</button>
+                        </div>
+                        <div class="gen-options">
+                            <div class="gen-option">
+                                <label for="genLength">Length</label>
+                                <input type="range" id="genLength" min="6" max="64" value="20" />
+                                <span id="genLengthDisplay">20</span>
+                            </div>
+                            <div class="gen-option toggle-row">
+                                <label><input type="checkbox" id="genUpper" checked /> A-Z</label>
+                                <label><input type="checkbox" id="genLower" checked /> a-z</label>
+                                <label><input type="checkbox" id="genNumbers" checked /> 0-9</label>
+                                <label><input type="checkbox" id="genSymbols" checked /> !@#$%</label>
+                                <label><input type="checkbox" id="genSpaces" /> spaces</label>
+                                <label><input type="checkbox" id="genExcludeSimilar" /> exclude similar</label>
+                                <label><input type="checkbox" id="genExcludeAmbiguous" /> exclude ambiguous</label>
+                            </div>
+                            <div class="gen-option">
+                                <label for="genMode">Mode</label>
+                                <select id="genMode">
+                                    <option value="random">Random Secure</option>
+                                    <option value="passphrase">Passphrase</option>
+                                    <option value="pronounceable">Pronounceable</option>
+                                    <option value="banking">Banking Grade</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn primary full" id="generateFromPanel">Generate</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== COMPARE PANEL ===== -->
+            <div class="compare-overlay" id="compareOverlay">
+                <div class="compare-panel">
+                    <div class="compare-header">
+                        <h2>⚖️ Password Comparison</h2>
+                        <button class="icon-btn" id="closeCompare">✕</button>
+                    </div>
+                    <div class="compare-body">
+                        <div class="compare-inputs">
+                            <div>
+                                <label>Password A</label>
+                                <input type="text" id="compareA" placeholder="Enter first password" />
+                            </div>
+                            <div>
+                                <label>Password B</label>
+                                <input type="text" id="compareB" placeholder="Enter second password" />
+                            </div>
+                        </div>
+                        <button class="btn primary full" id="compareRun">Compare</button>
+                        <div class="compare-results" id="compareResults"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== HELP MODAL ===== -->
+            <div class="modal-overlay" id="helpModal">
+                <div class="modal">
+                    <div class="modal-header">
+                        <h2>About PassGuard</h2>
+                        <button class="icon-btn" id="closeHelp">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <p><strong>PassGuard</strong> is a local-first password strength analyzer.</p>
+                        <p>It evaluates your password using multiple engines:</p>
+                        <ul>
+                            <li><strong>Length</strong> — longer is better</li>
+                            <li><strong>Character diversity</strong> — mix of types</li>
+                            <li><strong>Pattern detection</strong> — avoids predictable sequences</li>
+                            <li><strong>Dictionary check</strong> — avoids common words</li>
+                            <li><strong>Personal data</strong> — avoids names, dates, etc.</li>
+                            <li><strong>Randomness</strong> — measures unpredictability</li>
+                            <li><strong>Guessability</strong> — estimated crack time</li>
+                            <li><strong>Passphrase detection</strong> — rewards multi-word phrases</li>
+                            <li><strong>Blocklist</strong> — flags known weak passwords</li>
+                        </ul>
+                        <p>All analysis is done locally in your browser. No data is sent anywhere.</p>
+                        <p class="modal-footer-text">PassGuard v2.0 — built with ❤️ for better security.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TOAST ===== -->
+            <div class="toast" id="toast"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
