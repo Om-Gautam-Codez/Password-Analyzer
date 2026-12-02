@@ -22,4 +22,4 @@ A premium, local‑first password strength analyzer with full account management
 
 **No server, no installation, no dependencies.** Works offline.
 
-## 📁 Project Structure
+Open it from index.html
